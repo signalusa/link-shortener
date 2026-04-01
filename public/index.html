@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal Link — Shorten Any URL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080808;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #222222;
+    --accent: #c8f135;
+    --accent-dim: rgba(200,241,53,0.12);
+    --accent-border: rgba(200,241,53,0.25);
+    --text: #efefef;
+    --muted: #555;
+    --danger: #ff5f3f;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 50% 35% at 75% 15%, rgba(200,241,53,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 30% 50% at 15% 85%, rgba(200,241,53,0.03) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 560px;
+    animation: rise 0.5s cubic-bezier(0.16,1,0.3,1) both;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 48px;
+  }
+
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+  }
+
+  .logo-mark svg { width: 18px; height: 18px; }
+
+  .logo-name {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .logo-name span { color: var(--accent); }
+
+  h1 {
+    font-size: clamp(32px, 6vw, 48px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 10px;
+  }
+
+  h1 em { font-style: normal; color: var(--accent); }
+
+  .sub {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 400;
+    margin-bottom: 40px;
+    line-height: 1.6;
+  }
+
+  .field {
+    position: relative;
+    margin-bottom: 12px;
+  }
+
+  .field input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 22px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .field input:focus {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+
+  .field input::placeholder { color: var(--muted); }
+
+  .btn {
+    width: 100%;
+    background: var(--accent);
+    color: #0a0a0a;
+    border: none;
+    border-radius: 14px;
+    padding: 18px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .btn:hover:not(:disabled) { background: #d5f548; transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .error {
+    color: var(--danger);
+    font-size: 13px;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .result-box {
+    margin-top: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    display: none;
+    animation: rise 0.3s cubic-bezier(0.16,1,0.3,1) both;
+  }
+
+  .result-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .result-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .short-link {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--accent);
+    flex: 1;
+    word-break: break-all;
+    text-decoration: none;
+  }
+
+  .short-link:hover { text-decoration: underline; }
+
+  .copy-btn {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+
+  .copy-btn:hover { background: rgba(200,241,53,0.2); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 32px 0;
+  }
+
+  .history-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    transition: border-color 0.15s;
+  }
+
+  .history-item:hover { border-color: #333; }
+
+  .h-short {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .h-orig {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+
+  .h-copy {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 15px;
+    padding: 2px 4px;
+    transition: color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .h-copy:hover { color: var(--accent); }
+
+  #historySection { display: none; }
+
+  .footer {
+    margin-top: 40px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .footer a { color: var(--muted); text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 9h4M11 9h4M9 3v4M9 11v4" stroke="#0a0a0a" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <span class="logo-name">Signal <span>Link</span></span>
+  </div>
+
+  <h1>Shorten.<br><em>Share. Done.</em></h1>
+  <p class="sub">Paste any long URL and get a clean short link in one click. Free, fast, no account needed.</p>
+
+  <div class="field">
+    <input type="url" id="urlInput" placeholder="https://skool.com/your-community/very-long-link..." />
+  </div>
+  <button class="btn" id="mainBtn" onclick="shorten()">Shorten Link →</button>
+
+  <p class="error" id="errorMsg"></p>
+
+  <div class="result-box" id="resultBox">
+    <div class="result-label">Your short link</div>
+    <div class="result-row">
+      <a class="short-link" id="shortLink" href="#" target="_blank" rel="noopener"></a>
+      <button class="copy-btn" id="copyBtn" onclick="copyShort()">Copy</button>
+    </div>
+  </div>
+
+  <div id="historySection">
+    <div class="divider"></div>
+    <div class="history-label">Recent links</div>
+    <div id="historyList"></div>
+  </div>
+
+  <div class="footer">
+    Powered by TinyURL &middot; Built with Signal Academy
+  </div>
+
+</div>
+
+<script>
+  const history = [];
+  let currentShort = '';
+
+  async function shorten() {
+    const input = document.getElementById('urlInput');
+    const url = input.value.trim();
+    const btn = document.getElementById('mainBtn');
+    const err = document.getElementById('errorMsg');
+    const box = document.getElementById('resultBox');
+
+    err.style.display = 'none';
+    box.style.display = 'none';
+
+    if (!url) return showErr('Please enter a URL first.');
+    if (!url.startsWith('http://') && !url.startsWith('https://'))
+      return showErr('URL must start with https://');
+
+    btn.disabled = true;
+    btn.textContent = 'Shortening...';
+
+    try {
+      const res = await fetch('/api/shorten', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || 'Failed');
+
+      currentShort = data.short;
+      const linkEl = document.getElementById('shortLink');
+      linkEl.textContent = data.short;
+      linkEl.href = data.short;
+      document.getElementById('copyBtn').textContent = 'Copy';
+      box.style.display = 'block';
+
+      history.unshift({ short: data.short, orig: url });
+      if (history.length > 5) history.pop();
+      renderHistory();
+    } catch (e) {
+      showErr(e.message || 'Something went wrong. Try again.');
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Shorten Link →';
+  }
+
+  function showErr(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function copyShort() {
+    navigator.clipboard.writeText(currentShort).catch(() => {});
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  }
+
+  function copyItem(i) {
+    navigator.clipboard.writeText(history[i].short).catch(() => {});
+  }
+
+  function renderHistory() {
+    const section = document.getElementById('historySection');
+    const list = document.getElementById('historyList');
+    section.style.display = 'block';
+    list.innerHTML = history.map((item, i) => `
+      <div class="history-item">
+        <a class="h-short" href="${item.short}" target="_blank" rel="noopener">${item.short}</a>
+        <span class="h-orig">${item.orig}</span>
+        <button class="h-copy" onclick="copyItem(${i})" title="Copy">⧉</button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('urlInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') shorten();
+  });
+</script>
+</body>
+</html>
